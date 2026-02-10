@@ -1,3 +1,4 @@
+import sys
 import os
 import requests
 import traceback
@@ -9,33 +10,43 @@ GITHUB_TOKEN = os.getenv('GITHUB_TOKEN')
 
 def fetch_pr_changes(repo_owner: str, repo_name: str, pr_number: int) -> list:
     """Fetch changes from a GitHub pull request.
-    
+
     Args:
         repo_owner: The owner of the GitHub repository
         repo_name: The name of the GitHub repository
         pr_number: The number of the pull request to analyze
-        
+
     Returns:
         A list of file changes with detailed information about each change
     """
-    print(f" Fetching PR changes for {repo_owner}/{repo_name}#{pr_number}")
-    
+    print(f" Fetching PR changes for {repo_owner}/{repo_name}#{pr_number}", file=sys.stderr)
+
     # Fetch PR details
     pr_url = f"https://api.github.com/repos/{repo_owner}/{repo_name}/pulls/{pr_number}"
     files_url = f"{pr_url}/files"
-    headers = {'Authorization': f'token {GITHUB_TOKEN}'}
-    
+    headers = {}
+    if GITHUB_TOKEN:
+        headers['Authorization'] = f'token {GITHUB_TOKEN}'
+
     try:
         # Get PR metadata
         pr_response = requests.get(pr_url, headers=headers)
-        pr_response.raise_for_status()
+        if not pr_response.ok:
+            error_msg = f"Failed to fetch PR: {pr_response.status_code} - {pr_response.text}"
+            print(error_msg, file=sys.stderr)
+            return None
+
         pr_data = pr_response.json()
-        
+
         # Get file changes
         files_response = requests.get(files_url, headers=headers)
-        files_response.raise_for_status()
+        if not files_response.ok:
+            error_msg = f"Failed to fetch files: {files_response.status_code} - {files_response.text}"
+            print(error_msg, file=sys.stderr)
+            return None
+
         files_data = files_response.json()
-        
+
         # Combine PR metadata with file changes
         changes = []
         for file in files_data:
@@ -50,7 +61,7 @@ def fetch_pr_changes(repo_owner: str, repo_name: str, pr_number: int) -> list:
                 'contents_url': file.get('contents_url', '')
             }
             changes.append(change)
-        
+
         # Add PR metadata
         pr_info = {
             'title': pr_data['title'],
@@ -62,15 +73,15 @@ def fetch_pr_changes(repo_owner: str, repo_name: str, pr_number: int) -> list:
             'total_changes': len(changes),
             'changes': changes
         }
-        
-        print(f"Successfully fetched {len(changes)} changes")
+
+        print(f"Successfully fetched {len(changes)} changes", file=sys.stderr)
         return pr_info
-        
+
     except Exception as e:
-        print(f"Error fetching PR changes: {str(e)}")
-        traceback.print_exc()
+        print(f"Error fetching PR changes: {str(e)}", file=sys.stderr)
+        traceback.print_exc(file=sys.stderr)
         return None
 
 # Example usage for debugging
 # pr_data = fetch_pr_changes('owner', 'repo', 1)
-# print(pr_data) 
+# print(pr_data)

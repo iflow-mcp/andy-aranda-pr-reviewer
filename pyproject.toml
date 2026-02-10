@@ -1,5 +1,5 @@
 [project]
-name = "pr-reviewer"
+name = "iflow-mcp_andy-aranda-pr-reviewer"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -11,3 +11,9 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "requests>=2.31.0",
 ]
+
+[project.scripts]
+pr-reviewer = "pr_anayzer:main"
+
+[tool.mcp]
+entry-point = "pr_anayzer:main"
